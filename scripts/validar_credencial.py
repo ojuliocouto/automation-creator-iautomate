@@ -2,7 +2,7 @@
 """Valida a conexão com a instância n8n do aluno antes de qualquer operação.
 
 Uso:
-    python3 validar_credencial.py
+    python3 ~/.claude/skills/automation-creator-iautomate/scripts/validar_credencial.py
 
 Lê as variáveis de ambiente:
     N8N_URL      ex: https://n8n.seudominio.com.br  (sem barra no final)

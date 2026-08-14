@@ -92,7 +92,7 @@ Crie o arquivo `docker-compose.yml` com o conteúdo abaixo:
 ```yaml
 services:
   n8n:
-    image: n8nio/n8n:2
+    image: n8nio/n8n:2.35.3
     restart: unless-stopped
     ports:
       - "127.0.0.1:5678:5678"
@@ -114,7 +114,7 @@ Pontos importantes desse arquivo:
 - `ports` está mapeado só em `127.0.0.1`, ou seja, o n8n não fica exposto direto na internet. Quem expõe é o Caddy, no passo seguinte.
 - `WEBHOOK_URL` precisa terminar com barra e bater exatamente com o domínio que você vai usar. Esse é o valor que o n8n usa pra montar a URL dos webhooks, é o erro mais comum de configuração.
 - `n8n_data` é um volume nomeado, garante que seus workflows e credenciais sobrevivem a updates e restarts do container.
-- A imagem está fixada na major `n8nio/n8n:2` de propósito: `latest` pode pular de versão maior num update e quebrar a instância em silêncio.
+- A imagem está fixada numa versão exata de propósito: `latest` e `stable` seguem pra próxima major sozinhos (o n8n 3 já está em release candidate) e podem quebrar a instância num update. Pra atualizar, troque o número da tag e rode `docker compose pull && docker compose up -d`.
 
 Suba o container:
 
@@ -218,7 +218,7 @@ Quando o IP retornado bater com o do seu servidor, está propagado.
 **Container reiniciando por falta de RAM.** Se `docker compose ps` mostra o container do n8n em loop de restart, rode `docker logs` no container pra confirmar:
 
 ```
-docker logs $(docker ps -q --filter ancestor=n8nio/n8n)
+cd ~/n8n && docker compose logs n8n
 ```
 
 Se o log mostrar erro de memória, o servidor está subdimensionado. O mínimo recomendado é 2 GB de RAM só pro n8n; se o servidor já roda outras coisas, suba pra 4 GB ou mais.

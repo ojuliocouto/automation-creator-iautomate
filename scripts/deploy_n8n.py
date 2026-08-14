@@ -60,6 +60,10 @@ def validar_conexao(url: str, key: str) -> bool:
         print(f"ERRO de conexão: {e.reason}")
         print("Confira se a N8N_URL está certa e se a instância está no ar.")
         return False
+    except json.JSONDecodeError:
+        print("A URL respondeu, mas não com a API do n8n.")
+        print("Confira se a N8N_URL aponta pra raiz da instância (sem /api no final).")
+        return False
 
 
 def confirmar() -> bool:
@@ -85,7 +89,7 @@ def main() -> int:
     key = os.environ.get("N8N_API_KEY", "").strip()
     if not url or not key:
         print("N8N_URL e N8N_API_KEY precisam estar no ambiente.")
-        print("Rode antes: python3 validar_credencial.py")
+        print("Rode antes: python3 ~/.claude/skills/automation-creator-iautomate/scripts/validar_credencial.py")
         return 1
 
     try:
