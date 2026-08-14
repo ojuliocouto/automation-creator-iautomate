@@ -20,7 +20,12 @@ Isso é pré-requisito. Só depois disso faz sentido seguir pro resto da skill e
 3. Confirme o e-mail clicando no link que a Cloudflare manda.
 4. Pronto, sua conta já está ativa. Não precisa cadastrar cartão de crédito pra nada do que vamos fazer aqui.
 
-Sobre o plano gratuito: ele cobre 100 mil requisições por dia. Pra automação de aluno (webhook de formulário, integração com WhatsApp, agendamento simples) isso é praticamente ilimitado no dia a dia. Você só vai pensar em plano pago se a automação crescer muito, tipo milhares de execuções por hora, o que é raro nessa fase.
+Sobre o plano gratuito: ele cobre 100 mil requisições por dia, o que sobra pra automação de aluno (webhook de formulário, integração com WhatsApp, agendamento simples). Mas dois limites do free costumam pegar antes do número de requisições, então grave estes:
+
+- **10 ms de CPU por requisição** (e por disparo de cron). Isso conta só processamento, não espera de rede, então chamada a API externa não consome. Mas processamento pesado (criptografia, parsing de arquivo grande) pode estourar.
+- **5 Cron Triggers por conta.** Se cada automação sua tiver um cron próprio, o teto chega rápido; agrupe rotinas no mesmo Worker quando fizer sentido.
+
+Plano pago só entra quando um desses três limites virar problema real.
 
 ## 3. Instalar o Node.js
 
@@ -31,7 +36,7 @@ O wrangler roda em cima do Node.js, então primeiro precisamos dele instalado. A
 Abra o terminal e rode:
 
 ```
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.6/install.sh | bash
 ```
 
 Depois feche o terminal e abra de novo (ou rode `source ~/.zshrc` se estiver no Mac com zsh). Isso carrega o nvm no seu terminal.
@@ -82,13 +87,13 @@ Isso abre uma aba no seu navegador padrão pedindo pra você autorizar o wrangle
 
 ### Aviso importante
 
-Se você já tiver uma variável de ambiente `CLOUDFLARE_API_TOKEN` configurada no seu shell (de algum tutorial antigo, por exemplo), ela vai atrapalhar o login por OAuth, porque o wrangler prioriza o token e ignora o fluxo do navegador. Antes de rodar `wrangler login`, confira:
+Se você já tiver uma variável de ambiente `CLOUDFLARE_API_TOKEN` configurada no seu shell (de algum tutorial antigo, por exemplo), ela vai atrapalhar o login por OAuth, porque o wrangler prioriza o token e ignora o fluxo do navegador. Antes de rodar `wrangler login`, confira se ela existe (sem imprimir o valor no terminal, que segredo não se exibe):
 
 ```
-echo $CLOUDFLARE_API_TOKEN
+[ -n "$CLOUDFLARE_API_TOKEN" ] && echo "definida" || echo "nao definida"
 ```
 
-Se voltar algum valor, remova a variável da sessão atual com:
+Se aparecer "definida", remova a variável da sessão atual com:
 
 ```
 unset CLOUDFLARE_API_TOKEN

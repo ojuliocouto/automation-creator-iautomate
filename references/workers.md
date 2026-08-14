@@ -22,7 +22,9 @@ meu-worker/
   "name": "webhook-vendas",
   "main": "src/index.js",
   "compatibility_date": "2026-08-01",
-  "triggers": { "crons": ["0 11 * * *"] },   // cron é UTC: 11h UTC = 8h Brasília
+  // O cron entra SOMENTE no segundo deploy, depois do teste aprovado (ver
+  // "Deploy em dois tempos" abaixo). Cron é UTC: 11h UTC = 8h Brasília.
+  // "triggers": { "crons": ["0 11 * * *"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "eventos", "database_id": "PREENCHER_APOS_CRIAR" }
   ]
@@ -43,6 +45,9 @@ export default {
   },
   // Roda no horário (relatórios, conferências)
   async scheduled(event, env, ctx) {
+    // Trava de ativação manual: o Worker sobe com a automação DESLIGADA.
+    // O aluno liga quando revisar: npx wrangler secret put AUTOMACAO_ATIVA  (valor: 1)
+    if (env.AUTOMACAO_ATIVA !== "1") return;
     ctx.waitUntil(rotinaDiaria(env));
   },
 };
@@ -66,12 +71,15 @@ npx wrangler d1 execute eventos --remote --command "CREATE TABLE IF NOT EXISTS e
 
 O `UNIQUE` em `evento_id` é a idempotência de graça: reenvio do mesmo evento falha no INSERT e você ignora.
 
-## Deploy e verificação
+## Deploy em dois tempos (a regra "nasce desativado" nos Workers)
+
+Diferente do n8n, `wrangler deploy` publica o Worker vivo na hora. Por isso a regra 2 do método (nada nasce ligado) aqui vira procedimento:
 
 1. Mostre o código completo ao aluno antes do deploy (gate da Fase 5).
-2. `npx wrangler deploy` e guarde a URL impressa.
+2. **Primeiro deploy SEM gatilho automático:** o bloco `triggers` fica comentado ou vazio, e o `scheduled` tem a trava `AUTOMACAO_ATIVA` do exemplo acima. O Worker no ar sem cron e sem a trava ligada não dispara nada sozinho.
 3. **Teste real na hora:** um `curl -X POST` na URL com payload de exemplo, e `npx wrangler tail` em outra aba pra ver o log ao vivo. Nunca declare o Worker pronto sem ver uma requisição atravessar.
-4. Aponte o webhook da plataforma de origem pra URL do Worker por último, depois do teste.
+4. **Só depois do aluno aprovar o teste:** descomente o cron no `wrangler.jsonc`, redeploye, e o aluno liga a trava com `npx wrangler secret put AUTOMACAO_ATIVA` (valor `1`). São dois atos manuais dele, de propósito.
+5. Aponte o webhook da plataforma de origem pra URL do Worker por último, depois do teste.
 
 ## Padrão híbrido (Worker na frente do n8n)
 

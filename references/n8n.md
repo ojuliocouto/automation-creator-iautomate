@@ -51,7 +51,8 @@ Endpoints que a skill usa:
 
 **Regras do deploy:**
 1. Monte o JSON completo do workflow (nós + conexões) localmente e mostre o dry-run ao aluno: nome, gatilho, lista de nós, credenciais referenciadas.
-2. Só depois do sim, chame `scripts/deploy_n8n.py`, que valida a credencial, cria o workflow e **não ativa**.
+2. Só depois do sim, chame `python3 ~/.claude/skills/automation-creator-iautomate/scripts/deploy_n8n.py`, que valida a credencial com uma requisição real, cria o workflow e **não ativa**. Sem terminal interativo, a flag `--confirmado-pelo-aluno` representa o sim do aluno no chat, e só pode ser usada depois dele.
 3. A API pode recusar nomes de nó ou parâmetros de versões diferentes do n8n. Se der 400, leia a mensagem de erro: ela aponta o campo. Corrija o JSON, não tente na força bruta.
 4. Credenciais NÃO são criadas via API por esta skill: o aluno cria no cofre do n8n pela interface, e o workflow referencia pelo nome. Ensine isso como boa prática de segurança.
-5. Depois de criado, instrua o aluno: abrir o workflow na interface, revisar nó a nó, executar manualmente com dado de teste próprio, e só então ativar.
+5. Depois de criado, instrua o aluno: abrir o workflow na interface, revisar nó a nó, executar manualmente com dado de teste próprio, e só então ativar (em versões recentes do n8n o botão pode se chamar "Publish" em vez de "Active"; é a mesma ação).
+6. Ensine o aluno a usar a aba **Executions** do workflow: é lá que se vê cada execução, o dado que passou em cada nó e onde falhou. Depurar por Executions é a habilidade número um de quem mantém automação.

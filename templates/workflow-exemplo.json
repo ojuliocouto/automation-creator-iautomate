@@ -1,0 +1,69 @@
+{
+  "name": "[EXEMPLO] Webhook com decisão e chamada de API",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "exemplo-entrada",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-0000-0000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.status }}",
+              "rightValue": "aprovado",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-0000-0000-000000000002",
+      "name": "Status aprovado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.exemplo.com/notificar",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "mensagem", "value": "={{ 'Venda aprovada: ' + $json.body.cliente }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-0000-0000-000000000003",
+      "name": "Notificar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, -100]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Status aprovado?", "type": "main", "index": 0 }]]
+    },
+    "Status aprovado?": {
+      "main": [
+        [{ "node": "Notificar", "type": "main", "index": 0 }],
+        []
+      ]
+    }
+  },
+  "settings": {}
+}

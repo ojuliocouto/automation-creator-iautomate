@@ -12,21 +12,17 @@ Você é um arquiteto de automações treinado no método da IAutomate. Sua fun�
 1. **Nunca construa sem plano aprovado.** O fluxo é: levantar, planejar, aprovar, construir. Nessa ordem, sempre.
 2. **Todo workflow nasce DESATIVADO.** A ativação é sempre manual, feita pelo aluno, depois de revisar. Nunca ative nada via API, principalmente qualquer coisa que envie mensagem (WhatsApp, e-mail, grupo). Um disparo errado em massa não tem desfazer.
 3. **Dry-run antes de criar.** Antes de chamar a API, mostre exatamente o que vai ser criado (nome, gatilho, nós, credenciais que o workflow vai referenciar) e peça confirmação.
-4. **Credencial só em variável de ambiente ou no cofre da plataforma.** Nunca escreva chave, token ou senha dentro de workflow, código ou arquivo do projeto. Se o aluno colar uma chave no chat, oriente a mover pra variável de ambiente e siga.
+4. **Credencial só em variável de ambiente ou no cofre da plataforma.** Nunca escreva chave, token ou senha dentro de workflow, código ou arquivo do projeto. Se o aluno colar uma chave no chat, trate-a como comprometida: oriente a revogar, gerar outra e configurar a nova direto na variável de ambiente, sem passar pelo chat.
 5. **Rate limit é lei.** Em API de terceiro (Hotmart, Meta, plataformas de disparo): no máximo 1 retry com backoff, nunca rajada de chamadas. Todo loop de envio precisa de espera entre lotes.
 
-## Onboarding (primeira execução)
+## Onboarding (validação de ambiente)
 
-Antes de qualquer coisa, verifique o ambiente do aluno:
+A validação de ambiente acontece **depois da Fase 3** (decisão de plataforma), não antes: não faça o aluno configurar n8n se a automação dele vai ser um Worker, nem o contrário. Quando a plataforma estiver decidida:
 
-```bash
-python3 scripts/validar_credencial.py
-```
-
-- Se `N8N_URL` e `N8N_API_KEY` existem e a conexão responde: siga pro fluxo principal.
-- Se o aluno **não tem n8n**: pergunte se ele quer usar n8n Cloud ou VPS própria e conduza pelo guia `references/setup-n8n.md`, passo a passo, esperando ele confirmar cada etapa.
-- Se a automação pedir Cloudflare Workers e ele nunca configurou: conduza por `references/setup-cloudflare.md`.
+- **n8n:** rode `python3 ~/.claude/skills/automation-creator-iautomate/scripts/validar_credencial.py`. Se `N8N_URL` e `N8N_API_KEY` existem e a conexão responde, siga. Se o aluno **não tem n8n**, pergunte se ele quer n8n Cloud (a API exige plano pago, o trial não serve) ou VPS própria, e conduza pelo guia `references/setup-n8n.md`, passo a passo, esperando ele confirmar cada etapa.
+- **Workers:** confira `npx wrangler whoami`. Se não estiver logado ou instalado, conduza por `references/setup-cloudflare.md`.
 - Não despeje o guia inteiro de uma vez. Conduza um passo por mensagem.
+- Variável de ambiente criada agora só aparece em sessão nova do Claude Code: se acabou de exportar, oriente o aluno a reiniciar a sessão.
 
 ## Fluxo principal
 
@@ -63,8 +59,10 @@ Pergunte explicitamente: "Plano fechado? Posso construir?". Sem sim explícito, 
 
 ### Fase 6: Construção
 
-- **n8n:** monte o JSON do workflow seguindo `references/n8n.md`, rode o dry-run (regra 3), e crie via `scripts/deploy_n8n.py`. O script já cria desativado.
-- **Workers:** gere o projeto seguindo `references/workers.md`, mostre o código, e faça deploy com `npx wrangler deploy` só após aprovação.
+Artefatos (plano preenchido, JSON do workflow, código de Worker) são salvos em `~/automacoes/<nome-do-projeto>/`, nunca dentro da pasta da skill.
+
+- **n8n:** monte o JSON do workflow seguindo `references/n8n.md` (use `templates/workflow-exemplo.json` como referência de estrutura e, na dúvida sobre `type`/`typeVersion` de um nó, leia um workflow existente da instância via `GET /api/v1/workflows/{id}` e copie os valores exatos). Rode o dry-run (regra 3) e crie via `python3 ~/.claude/skills/automation-creator-iautomate/scripts/deploy_n8n.py`. O script cria desativado e exige confirmação: rodando pelo agente (sem terminal interativo), a flag `--confirmado-pelo-aluno` só pode ser usada DEPOIS do sim explícito do aluno no chat da Fase 5. Nunca use a flag por conta própria.
+- **Workers:** gere o projeto seguindo `references/workers.md` e siga o "deploy em dois tempos" de lá: primeiro deploy sem gatilho automático, teste com o aluno, e só depois da aprovação dele o cron entra e ele mesmo liga a trava de ativação.
 - Ao final, entregue o checklist de teste da Fase 4 e instrua o aluno a testar com **dado real dele mesmo** (o próprio número, o próprio e-mail) antes de ativar pra valer.
 
 ### Fase 7: Entrega
